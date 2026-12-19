@@ -6,8 +6,8 @@ import { categoryNames, categorySlugs, money, weight, type Product } from '@/lib
 import { useStore } from './store-provider';
 import { FoodVisual } from './food-visual';
 
-export function ProductCard({ product }: { product: Product; index?: number }) {
-  const { addItem, ready, busy } = useStore();
+export function ProductCard({ product, eagerImage }: { product: Product; eagerImage?: boolean }) {
+  const { addItem, cartReady, busy } = useStore();
   const [selected, setSelected] = useState(
     () => product.variants.find((v) => v.inStock)?.sku ?? product.variants[0]?.sku,
   );
@@ -27,6 +27,7 @@ export function ProductCard({ product }: { product: Product; index?: number }) {
           category={product.category}
           image={product.images[0]}
           presentation={product.images[0] ? product.imagePresentation : undefined}
+          eager={eagerImage}
         />
         {product.imageNote && <span className="reference-pack-note">{product.imageNote}</span>}
       </Link>
@@ -75,11 +76,11 @@ export function ProductCard({ product }: { product: Product; index?: number }) {
         </div>
         <button
           className="add-button"
-          disabled={!ready || busy || !variant?.inStock}
+          disabled={!cartReady || busy || !variant?.inStock}
           onClick={() => variant && void addItem(variant.sku)}
           aria-label={`Add ${product.name}, ${variant ? weight(variant.weightGrams) : ''} to bag`}
         >
-          {!ready ? (
+          {!cartReady ? (
             'Getting ready…'
           ) : variant?.inStock ? (
             <>

@@ -56,7 +56,7 @@ export function LazyProductGrid({
                   </span>
                 </div>
               )}
-              <ProductCard product={product} />
+              <ProductCard product={product} eagerImage={index < 2} />
             </Fragment>
           );
         })}

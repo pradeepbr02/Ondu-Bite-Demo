@@ -88,7 +88,7 @@ Browser → /media/product-<content-hash> or /media/brand
           Private S3 object → streamed response → browser
 ```
 
-Product originals are streamed from S3. The same route creates 320, 560 and 800 pixel WebP thumbnails in memory for the catalog and caches them at the CDN. The homepage uses versioned WebP copies of the hero and site icon in `frontend/public/images/landing-v1/` so they can load directly from the frontend. Use a new versioned path when replacing these copies.
+Product originals are streamed from S3. Frequently used catalog thumbnails are packaged under `frontend/public/images/catalog-v1/`, keyed by the content hash in the original asset ID. New product photos get responsive WebP thumbnails through the S3 media route. The homepage's versioned hero and site icon live in `frontend/public/images/landing-v1/`. Use a new versioned path when changing the encoding of the packaged images.
 
 The backend reads `AWS_REGION`, `S3_BUCKET`, `S3_PREFIX` and AWS credentials from its environment or the SDK credential chain. It only signs the registered image names and restricts object keys to the storefront prefix. Temporary read links remain server-side; browser-visible URLs stay under `/media/`. Images support ETag/304 revalidation and a five-minute browser cache. Browser caching is normal client behavior, not server-side file storage. No S3 public-access policy or bucket ACL was changed by this migration.
 
@@ -155,7 +155,7 @@ Run npm --prefix backend run catalog:refresh to import/resume the licensed photo
 
 ## Stock and package photo update
 
-All 48 active variants were explicitly set to 30 on-hand pieces at the user request, preserving reserved quantities and prices. The repeat-safe stock:preview operation records before/after balances in catalogmigrations under ondu-user-request-all-stock-30-v1 and does not reset stock again on replay. MTR breakfast packets and Cothas coffee powder reference photos now lead the five relevant product galleries; the other 11 products retain their food photos. All image binaries remain in S3.
+All 48 active variants were explicitly set to 30 on-hand pieces at the user request, preserving reserved quantities and prices. The repeat-safe stock:preview operation records before/after balances in catalogmigrations under ondu-user-request-all-stock-30-v1 and does not reset stock again on replay. MTR breakfast packets and Cothas coffee powder reference photos now lead the five relevant product galleries; the other 11 products retain their food photos. The original product images remain in S3.
 
 ## Ready-to-mix collection and refined cards (20 November 2026)
 

@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest, context: { params: Promise<{ asset: string }> }) {
   const { asset } = await context.params;
-  const product = /^(product-[a-f0-9]{24})(?:-(320|560|800)w)?$/.exec(asset);
+  const product = /^(product-[a-f0-9]{24})(?:-(320|400|560|800)w)?$/.exec(asset);
   if (!['hero', 'categories', 'brand'].includes(asset) && !product)
     return new NextResponse(null, { status: 404 });
   const name = product?.[1] ?? asset;

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useStore } from './store-provider';
 import { api } from '@/lib/api';
+import type { CatalogSnapshot } from '@/lib/catalog';
 import { selectShopProducts, shopSortOptions } from '@/lib/shop-catalog';
 import { FoodVisual } from './food-visual';
 import { ProductCard } from './product-card';
@@ -28,12 +29,13 @@ import { LazyProductGrid } from './lazy-product-grid';
 import { categoryServingPhotos, landingHero, servingPhotos } from '@/lib/media';
 import { categorySlugs, money, weight, type Product } from '@/lib/types';
 
-export function CatalogError() {
+export function CatalogError({ error }: { error?: string | null }) {
   const { catalogError, reloadCatalog } = useStore();
-  if (!catalogError) return null;
+  const message = error === undefined ? catalogError : error;
+  if (!message) return null;
   return (
     <div className="error-panel" role="alert">
-      <p>{catalogError}</p>
+      <p>{message}</p>
       <button className="button secondary" onClick={() => void reloadCatalog()}>
         <RefreshCw size={16} /> Try again
       </button>
@@ -175,8 +177,8 @@ export function Home() {
         </div>
         <CatalogError />
         <div className="product-grid">
-          {picks.map((p, i) => (
-            <ProductCard key={p.id} product={p} index={i} />
+          {picks.map((p) => (
+            <ProductCard key={p.id} product={p} />
           ))}
         </div>
         {!catalogPending && !catalogError && !products.length && (
@@ -252,8 +254,17 @@ export function Home() {
   );
 }
 
-export function Shop() {
-  const { products, categories, catalogError, catalogPending } = useStore();
+function setShopCategory(event: { preventDefault: () => void }, href: string) {
+  event.preventDefault();
+  if (`${window.location.pathname}${window.location.search}` !== href) {
+    window.history.pushState(null, '', href);
+  }
+}
+
+export function Shop({ initialCatalog }: { initialCatalog: CatalogSnapshot }) {
+  const store = useStore();
+  const { products, categories } = store.catalogPending ? initialCatalog : store;
+  const catalogError = store.catalogPending ? initialCatalog.error : store.catalogError;
   const params = useSearchParams();
   const category = params.get('category') ?? '';
   const query = params.get('q') ?? '';
@@ -269,18 +280,28 @@ export function Shop() {
       </div>
       <div className="shop-toolbar">
         <nav className="category-tabs" aria-label="Filter categories">
-          <Link className={!category ? 'selected' : ''} href="/shop">
+          <Link
+            className={!category ? 'selected' : ''}
+            href="/shop"
+            prefetch={false}
+            onNavigate={(event) => setShopCategory(event, '/shop')}
+          >
             All goodness
           </Link>
-          {categories.map((c) => (
-            <Link
-              key={c.id}
-              className={category === c.slug ? 'selected' : ''}
-              href={`/shop?category=${c.slug}`}
-            >
-              {c.name}
-            </Link>
-          ))}
+          {categories.map((c) => {
+            const href = `/shop?category=${encodeURIComponent(c.slug)}`;
+            return (
+              <Link
+                key={c.id}
+                className={category === c.slug ? 'selected' : ''}
+                href={href}
+                prefetch={false}
+                onNavigate={(event) => setShopCategory(event, href)}
+              >
+                {c.name}
+              </Link>
+            );
+          })}
         </nav>
         <div className="shop-controls">
           <label className="sort-control">
@@ -300,24 +321,19 @@ export function Shop() {
           </label>
         </div>
       </div>
-      {catalogPending && (
-        <p className="empty-copy" role="status">
-          Loading the pantry…
-        </p>
-      )}
-      {!catalogPending && (!catalogError || products.length > 0) && (
+      {(!catalogError || products.length > 0) && (
         <div className="results-count">
           {filtered.length} little reasons to smile <span>Sort prices use the smallest pack</span>
         </div>
       )}
-      <CatalogError />
+      <CatalogError error={catalogError} />
       <LazyProductGrid
         key={JSON.stringify([category, query, sort])}
         products={filtered}
         categories={categories}
         grouped={sort === 'category' || sort === 'category-desc'}
       />
-      {!catalogPending && !filtered.length && !catalogError && (
+      {!filtered.length && !catalogError && (
         <div className="empty-state">
           <Flower2 />
           <h2>No bites found.</h2>

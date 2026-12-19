@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Category, Product } from './types';
 import { collectCatalog } from './catalog-pages';
 export type CatalogSnapshot = {
@@ -6,7 +7,7 @@ export type CatalogSnapshot = {
   error: string | null;
 };
 
-export async function loadCatalog(): Promise<CatalogSnapshot> {
+export const loadCatalog = cache(async (): Promise<CatalogSnapshot> => {
   const base = process.env.BACKEND_URL ?? 'http://127.0.0.1:4000';
   try {
     const responses = await Promise.all([
@@ -34,4 +35,4 @@ export async function loadCatalog(): Promise<CatalogSnapshot> {
       error: 'Our pantry is taking a moment to load. Please try again.',
     };
   }
-}
+});
