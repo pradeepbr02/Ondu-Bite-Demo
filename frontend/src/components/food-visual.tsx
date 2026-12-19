@@ -5,6 +5,34 @@ import { categorySlugs, type Product } from '@/lib/types';
 import { useStore } from './store-provider';
 import { useNearViewport } from './use-near-viewport';
 
+const productMedia = /^\/media\/product-[a-f0-9]{24}$/;
+const thumbnailWidths = [320, 560, 800];
+const thumbnailSizes =
+  '(max-width: 760px) calc(50vw - 24px), (max-width: 1000px) calc(33vw - 32px), 305px';
+
+function FoodImage({ source, alt, priority }: { source: string; alt: string; priority: boolean }) {
+  const [attempt, setAttempt] = useState<'initial' | 'original' | 'failed'>('initial');
+  if (attempt === 'failed') return <Flower2 className="food-placeholder" aria-hidden="true" />;
+
+  const responsive = attempt === 'initial' && !priority && productMedia.test(source);
+  const srcSet = responsive
+    ? thumbnailWidths.map((width) => `${source}-${width}w ${width}w`).join(', ')
+    : undefined;
+  return (
+    <img
+      key={attempt}
+      alt={alt}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={priority ? 'high' : 'auto'}
+      sizes={responsive ? thumbnailSizes : undefined}
+      srcSet={srcSet}
+      src={source}
+      onError={() => setAttempt(responsive ? 'original' : 'failed')}
+    />
+  );
+}
+
 export function FoodVisual({
   category,
   image,
@@ -21,7 +49,6 @@ export function FoodVisual({
   presentation?: Product['imagePresentation'];
 }) {
   const { ref, visible } = useNearViewport<HTMLDivElement>(priority);
-  const [failedSource, setFailedSource] = useState('');
   const { categories, products } = useStore();
   const index = Math.max(0, categorySlugs.indexOf(category));
   const source =
@@ -42,15 +69,8 @@ export function FoodVisual({
       className={`food-visual food-${index} ${layoutClass} ${className}`}
       aria-busy={!!source && !visible}
     >
-      {source && visible && failedSource !== source ? (
-        <img
-          src={source}
-          alt={alt}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          fetchPriority={priority ? 'high' : 'auto'}
-          onError={() => setFailedSource(source)}
-        />
+      {source && visible ? (
+        <FoodImage key={source} source={source} alt={alt} priority={priority} />
       ) : (
         <Flower2 className="food-placeholder" aria-hidden="true" />
       )}

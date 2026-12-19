@@ -88,7 +88,7 @@ Browser → /media/product-<content-hash> or /media/brand
           Private S3 object → streamed response → browser
 ```
 
-Product images and full-size originals are served from S3. The Next.js route streams its response without writing images to disk. Next image optimization is disabled to avoid an on-disk optimizer cache. The homepage uses versioned WebP copies of the hero and site icon in `frontend/public/images/landing-v1/` so they can load directly from the frontend. Use a new versioned path when replacing these copies.
+Product originals are streamed from S3. The same route creates 320, 560 and 800 pixel WebP thumbnails in memory for the catalog and caches them at the CDN. The homepage uses versioned WebP copies of the hero and site icon in `frontend/public/images/landing-v1/` so they can load directly from the frontend. Use a new versioned path when replacing these copies.
 
 The backend reads `AWS_REGION`, `S3_BUCKET`, `S3_PREFIX` and AWS credentials from its environment or the SDK credential chain. It only signs the registered image names and restricts object keys to the storefront prefix. Temporary read links remain server-side; browser-visible URLs stay under `/media/`. Images support ETag/304 revalidation and a five-minute browser cache. Browser caching is normal client behavior, not server-side file storage. No S3 public-access policy or bucket ACL was changed by this migration.
 
