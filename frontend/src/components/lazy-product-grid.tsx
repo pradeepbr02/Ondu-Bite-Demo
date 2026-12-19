@@ -4,6 +4,7 @@ import type { Category, Product } from '@/lib/types';
 import { ProductCard } from './product-card';
 
 const batchSize = 8;
+const initialImageLoading = ['eager', 'eager', 'lazy', 'lazy'] as const;
 export function LazyProductGrid({
   products,
   categories,
@@ -56,7 +57,7 @@ export function LazyProductGrid({
                   </span>
                 </div>
               )}
-              <ProductCard product={product} eagerImage={index < 2} />
+              <ProductCard product={product} imageLoading={initialImageLoading[index]} />
             </Fragment>
           );
         })}

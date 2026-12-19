@@ -6,7 +6,10 @@ import { categoryNames, categorySlugs, money, weight, type Product } from '@/lib
 import { useStore } from './store-provider';
 import { FoodVisual } from './food-visual';
 
-export function ProductCard({ product, eagerImage }: { product: Product; eagerImage?: boolean }) {
+export function ProductCard({ product, imageLoading }: {
+  product: Product;
+  imageLoading?: 'eager' | 'lazy';
+}) {
   const { addItem, cartReady, busy } = useStore();
   const [selected, setSelected] = useState(
     () => product.variants.find((v) => v.inStock)?.sku ?? product.variants[0]?.sku,
@@ -27,7 +30,7 @@ export function ProductCard({ product, eagerImage }: { product: Product; eagerIm
           category={product.category}
           image={product.images[0]}
           presentation={product.images[0] ? product.imagePresentation : undefined}
-          eager={eagerImage}
+          loading={imageLoading}
         />
         {product.imageNote && <span className="reference-pack-note">{product.imageNote}</span>}
       </Link>

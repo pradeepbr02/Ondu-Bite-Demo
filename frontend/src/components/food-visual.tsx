@@ -51,7 +51,7 @@ export function FoodVisual({
   className = '',
   alt = '',
   priority = false,
-  eager = false,
+  loading,
   presentation,
 }: {
   category: string;
@@ -59,11 +59,10 @@ export function FoodVisual({
   className?: string;
   alt?: string;
   priority?: boolean;
-  eager?: boolean;
+  loading?: 'eager' | 'lazy';
   presentation?: Product['imagePresentation'];
 }) {
-  const loadImmediately = priority || eager;
-  const { ref, visible } = useNearViewport<HTMLDivElement>(loadImmediately);
+  const { ref, visible } = useNearViewport<HTMLDivElement>(priority || loading !== undefined);
   const { categories, products } = useStore();
   const index = Math.max(0, categorySlugs.indexOf(category));
   const source =
@@ -85,7 +84,13 @@ export function FoodVisual({
       aria-busy={!!source && !visible}
     >
       {source && visible ? (
-        <FoodImage key={source} source={source} alt={alt} priority={priority} eager={loadImmediately} />
+        <FoodImage
+          key={source}
+          source={source}
+          alt={alt}
+          priority={priority}
+          eager={priority || loading === 'eager'}
+        />
       ) : (
         <Flower2 className="food-placeholder" aria-hidden="true" />
       )}
