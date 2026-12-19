@@ -1,5 +1,12 @@
 export const mediaPath = (name: 'hero' | 'categories' | 'brand') => `/media/${name}`;
 
+const landingMedia = '/images/landing-v1';
+export const landingIcon = `${landingMedia}/brand-256.webp`;
+export const landingHero = {
+  src: `${landingMedia}/hero-800.webp`,
+  srcSet: [480, 800, 1120, 1408].map(width => `${landingMedia}/hero-${width}.webp ${width}w`).join(', '),
+};
+
 // Serving photographs from the storefront's private S3 media collection.
 export const servingPhotos = {
   upma: '/media/product-38e298d48032ecf579662a3f',

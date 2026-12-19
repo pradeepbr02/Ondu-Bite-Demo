@@ -25,7 +25,7 @@ import { CustomerReviews } from './customer-reviews';
 export { FoodVisual } from './food-visual';
 export { ProductCard } from './product-card';
 import { LazyProductGrid } from './lazy-product-grid';
-import { categoryServingPhotos, mediaPath, servingPhotos } from '@/lib/media';
+import { categoryServingPhotos, landingHero, servingPhotos } from '@/lib/media';
 import { categorySlugs, money, weight, type Product } from '@/lib/types';
 
 export function CatalogError() {
@@ -42,7 +42,7 @@ export function CatalogError() {
 }
 
 export function Home() {
-  const { products, categories, catalogError } = useStore();
+  const { products, categories, catalogError, catalogPending } = useStore();
   const picks = categorySlugs
     .flatMap((category) => products.filter((p) => p.category === category).slice(0, 1))
     .slice(0, 4);
@@ -69,7 +69,7 @@ export function Home() {
               Ready-to-eat favourites, filter coffee by the tumbler, and crisp chakli for later.
             </p>
             <div className="hero-buttons">
-              <Link className="button primary" href="/shop">
+              <Link className="button primary" href="/shop" prefetch={false}>
                 Shop the pantry <ArrowUpRight size={19} />
               </Link>
               <Link className="text-link" href="/about">
@@ -77,13 +77,15 @@ export function Home() {
               </Link>
             </div>
           </div>
-          <Link className="hero-photo hero-collection" href="/shop">
-            <Image
-              src={mediaPath('hero')}
+          <Link className="hero-photo hero-collection" href="/shop" prefetch={false}>
+            <img
+              {...landingHero}
+              sizes="(max-width: 760px) 100vw, (max-width: 1280px) 50vw, 640px"
               alt="Ondu Packet packs arranged with filter coffee, chakli and gulab jamun"
               width={1408}
               height={768}
-              priority
+              fetchPriority="high"
+              decoding="async"
             />
             <div className="breakfast-caption">
               <span>
@@ -124,10 +126,16 @@ export function Home() {
               Explore everything <ArrowUpRight size={17} />
             </Link>
           </div>
+          {catalogPending && (
+            <p className="empty-copy" role="status">
+              Loading the pantry…
+            </p>
+          )}
           <div className="category-grid">
             {categories.map((category) => (
               <Link
                 href={`/shop?category=${category.slug}`}
+                prefetch={false}
                 className="category-tile"
                 key={category.id}
               >
@@ -171,7 +179,7 @@ export function Home() {
             <ProductCard key={p.id} product={p} index={i} />
           ))}
         </div>
-        {!catalogError && !products.length && (
+        {!catalogPending && !catalogError && !products.length && (
           <p className="empty-copy">
             Our shelves are getting ready. Come back for a little goodness soon.
           </p>
@@ -245,7 +253,7 @@ export function Home() {
 }
 
 export function Shop() {
-  const { products, categories, catalogError } = useStore();
+  const { products, categories, catalogError, catalogPending } = useStore();
   const params = useSearchParams();
   const category = params.get('category') ?? '';
   const query = params.get('q') ?? '';
@@ -292,9 +300,16 @@ export function Shop() {
           </label>
         </div>
       </div>
-      <div className="results-count">
-        {filtered.length} little reasons to smile <span>Sort prices use the smallest pack</span>
-      </div>
+      {catalogPending && (
+        <p className="empty-copy" role="status">
+          Loading the pantry…
+        </p>
+      )}
+      {!catalogPending && (!catalogError || products.length > 0) && (
+        <div className="results-count">
+          {filtered.length} little reasons to smile <span>Sort prices use the smallest pack</span>
+        </div>
+      )}
       <CatalogError />
       <LazyProductGrid
         key={JSON.stringify([category, query, sort])}
@@ -302,7 +317,7 @@ export function Shop() {
         categories={categories}
         grouped={sort === 'category' || sort === 'category-desc'}
       />
-      {!filtered.length && !catalogError && (
+      {!catalogPending && !filtered.length && !catalogError && (
         <div className="empty-state">
           <Flower2 />
           <h2>No bites found.</h2>
@@ -356,20 +371,21 @@ function ProductPhotos({ product }: { product: Product }) {
 }
 
 export function ProductDetail({ slug }: { slug: string }) {
-  const { products, ready, busy, addItem } = useStore();
-  const fallback = products.find((p) => p.slug === slug);
-  const [product, setProduct] = useState<Product | undefined>(fallback);
-  const [error, setError] = useState('');
+  const { products, catalogPending, cartReady, busy, addItem } = useStore();
+  const [detail, setDetail] = useState<{ slug: string; product: Product }>();
+  const [failure, setFailure] = useState<{ slug: string; message: string }>();
+  const product = detail?.slug === slug ? detail.product : products.find((p) => p.slug === slug);
+  const error = !catalogPending && failure?.slug === slug ? failure.message : '';
   const [selected, setSelected] = useState('');
   const [quantity, setQuantity] = useState(1);
   useEffect(() => {
     let alive = true;
     void api<Product>(`products/${encodeURIComponent(slug)}`)
       .then((p) => {
-        if (alive) setProduct(p);
+        if (alive) setDetail({ slug, product: p });
       })
       .catch((e) => {
-        if (alive) setError(e.message);
+        if (alive) setFailure({ slug, message: e.message });
       });
     return () => {
       alive = false;
@@ -380,7 +396,7 @@ export function ProductDetail({ slug }: { slug: string }) {
       <section className="container section">
         <div className="empty-state">
           <h1>{error ? 'This shelf is empty.' : 'Finding your favourite…'}</h1>
-          <p>{error}</p>
+          {error && <p>{error}</p>}
           <Link href="/shop" className="button primary">
             Back to the pantry
           </Link>
@@ -449,7 +465,7 @@ export function ProductDetail({ slug }: { slug: string }) {
             </div>
             <button
               className="button primary"
-              disabled={!ready || busy || !variant?.inStock}
+              disabled={!cartReady || busy || !variant?.inStock}
               onClick={() => variant && void addItem(variant.sku, quantity)}
             >
               <ShoppingBag size={18} />{' '}

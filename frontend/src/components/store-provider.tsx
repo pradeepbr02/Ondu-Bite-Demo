@@ -4,12 +4,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { api, apiEnvelope, ApiError } from '@/lib/api';
 import { collectCatalog } from '@/lib/catalog-pages';
+import type { CatalogSnapshot } from '@/lib/catalog';
 import type { Address, Cart, CartInput, Category, Customer, Product } from '@/lib/types';
 
 const emptyCart: Cart = {
@@ -19,6 +21,7 @@ const emptyCart: Cart = {
   subtotalPaise: 0,
   canCheckout: false,
 };
+const emptyCatalog: CatalogSnapshot = { products: [], categories: [], error: null };
 const guestKey = 'ondu-packet-guest-cart-v1';
 const legacyGuestKey = 'nalla-guest-cart-v1';
 const catalogRetryDelays = [3000, 10000, 20000];
@@ -26,10 +29,13 @@ type Context = {
   products: Product[];
   categories: Category[];
   catalogError: string | null;
+  catalogPending: boolean;
+  applyCatalogBootstrap: (catalog: CatalogSnapshot) => void;
   reloadCatalog: () => Promise<void>;
   customer: Customer | null;
   guestCheckout: boolean;
   ready: boolean;
+  cartReady: boolean;
   cart: Cart;
   busy: boolean;
   notice: string;
@@ -99,20 +105,20 @@ function guestCart(items: CartInput[], products: Product[]): Cart {
   };
 }
 
-export function StoreProvider({
-  children,
-  initial,
-}: {
-  children: ReactNode;
-  initial: { products: Product[]; categories: Category[]; error: string | null };
-}) {
-  const [products, setProducts] = useState(initial.products);
-  const [categories, setCategories] = useState(initial.categories);
-  const [catalogError, setCatalogError] = useState(initial.error);
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [catalog, setCatalog] = useState<CatalogSnapshot | null>(null);
+  const { products, categories, error: catalogError } = catalog ?? emptyCatalog;
+  const catalogPending = catalog === null;
   const [catalogRetry, setCatalogRetry] = useState(0);
+  const catalogRequest = useRef(0);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [ready, setReady] = useState(false);
-  const [cart, setCart] = useState<Cart>(emptyCart);
+  const cartReady = ready && (customer !== null || !catalogPending);
+  const [storedCart, setCart] = useState<Cart>(emptyCart);
+  const cart = useMemo(
+    () => (customer ? storedCart : guestCart(storedCart.items, products)),
+    [customer, products, storedCart],
+  );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const locked = useRef(false);
@@ -123,32 +129,40 @@ export function StoreProvider({
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const applyCatalogBootstrap = useCallback((snapshot: CatalogSnapshot) => {
+    setCatalog((current) => current ?? snapshot);
+  }, []);
+
   const reloadCatalog = useCallback(async () => {
+    const request = ++catalogRequest.current;
     try {
-      const [first, c] = await Promise.all([
+      const [first, categories] = await Promise.all([
         apiEnvelope<Product[]>('products?limit=40'),
         api<Category[]>('categories'),
       ]);
-      const p = await collectCatalog(first, (page) =>
+      const products = await collectCatalog(first, (page) =>
         apiEnvelope<Product[]>(`products?limit=40&page=${page}`),
       );
-      setProducts(p);
-      setCategories(c);
-      setCatalogError(null);
-    } catch (error) {
-      setCatalogError(error instanceof Error ? error.message : 'Could not load products.');
+      if (request === catalogRequest.current) {
+        setCatalog({ products, categories, error: null });
+      }
+    } catch (failure) {
+      if (request === catalogRequest.current) {
+        const error = failure instanceof Error ? failure.message : 'Could not load products.';
+        setCatalog((current) => (current ? { ...current, error } : current));
+      }
     }
   }, []);
 
   const catalogUnavailable = Boolean(catalogError);
   useEffect(() => {
     const delay = catalogRetryDelays[catalogRetry];
-    if (!initial.error || !catalogUnavailable || delay === undefined) return;
+    if (!catalogUnavailable || delay === undefined) return;
     const timer = setTimeout(() => {
       void reloadCatalog().then(() => setCatalogRetry((attempt) => attempt + 1));
     }, delay);
     return () => clearTimeout(timer);
-  }, [initial.error, catalogUnavailable, catalogRetry, reloadCatalog]);
+  }, [catalogUnavailable, catalogRetry, reloadCatalog]);
 
   async function loadCustomerCart(profile: Customer) {
     setCustomer(profile);
@@ -174,8 +188,7 @@ export function StoreProvider({
   }
   useEffect(() => {
     let alive = true;
-    const guest = readGuest();
-    setCart(guestCart(guest, initial.products));
+    setCart(guestCart(readGuest(), []));
     void api<Customer>('auth/me')
       .then((profile) => {
         if (alive) return loadCustomerCart(profile);
@@ -189,7 +202,7 @@ export function StoreProvider({
       });
     const expired = () => {
       setCustomer(null);
-      setCart(emptyCart);
+      setCart(guestCart(readGuest(), []));
       notify('Your session expired. Please sign in again.');
     };
     window.addEventListener('session-expired', expired);
@@ -200,10 +213,6 @@ export function StoreProvider({
     // Session bootstrap runs once; catalog refresh must not re-merge guest items.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {
-    if (ready && !customer) setCart(guestCart(readGuest(), products));
-  }, [products, ready, customer]);
-
   async function finishSignIn(path: string, credentials: Record<string, string>) {
     const profile = await api<Customer>(path, {
       method: 'POST',
@@ -237,10 +246,10 @@ export function StoreProvider({
   }
   async function refreshCart() {
     if (customer) setCart(await api<Cart>('cart'));
-    else setCart(guestCart(readGuest(), products));
+    else setCart(guestCart(readGuest(), []));
   }
   async function mutate(sku: string, quantity: number, increment: boolean) {
-    if (!ready || locked.current) return false;
+    if (!cartReady || locked.current) return false;
     locked.current = true;
     setBusy(true);
     try {
@@ -261,7 +270,7 @@ export function StoreProvider({
         );
       else {
         saveGuest(items);
-        setCart(guestCart(items, products));
+        setCart(guestCart(items, []));
       }
       if (increment) notify('A little goodness added to your bag.');
       return true;
@@ -282,10 +291,13 @@ export function StoreProvider({
         products,
         categories,
         catalogError,
+        catalogPending,
+        applyCatalogBootstrap,
         reloadCatalog,
         customer: customer?.guest ? null : customer,
         guestCheckout: customer?.guest === true,
         ready,
+        cartReady,
         cart,
         busy,
         notice,
@@ -306,6 +318,13 @@ export function StoreProvider({
     </StoreContext.Provider>
   );
 }
+
+export function CatalogBootstrapResult({ catalog }: { catalog: CatalogSnapshot }) {
+  const { applyCatalogBootstrap } = useStore();
+  useEffect(() => applyCatalogBootstrap(catalog), [applyCatalogBootstrap, catalog]);
+  return null;
+}
+
 export function useStore() {
   const store = useContext(StoreContext);
   if (!store) throw new Error('StoreProvider is required.');

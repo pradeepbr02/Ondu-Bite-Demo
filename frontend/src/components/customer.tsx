@@ -724,7 +724,7 @@ function AddressBook() {
 }
 
 export function CartPage({ whatsappNumber }: { whatsappNumber?: string }) {
-  const { cart, ready, products, customer, guestCheckout, busy, setQuantity } = useStore();
+  const { cart, cartReady, products, customer, guestCheckout, busy, setQuantity } = useStore();
   const subtotal = cart.subtotalPaise;
   const whatsapp = whatsappOrderUrl(whatsappNumber, cart.items);
   const shipping = subtotal !== null && subtotal >= 99900 ? 0 : 5900;
@@ -740,7 +740,7 @@ export function CartPage({ whatsappNumber }: { whatsappNumber?: string }) {
         <h1>Your bag of happy.</h1>
         <p>A little goodness for your pantry.</p>
       </div>
-      {!ready ? (
+      {!cartReady ? (
         <Loading />
       ) : !cart.items.length ? (
         <div className="empty-state">

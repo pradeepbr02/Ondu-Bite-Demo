@@ -15,7 +15,7 @@ export function BagPreview({
   whatsappNumber?: string;
   onOpen: () => void;
 }) {
-  const { cart, products, ready, busy, notice, setQuantity } = useStore();
+  const { cart, products, cartReady, busy, notice, setQuantity } = useStore();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLAnchorElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -99,7 +99,7 @@ export function BagPreview({
               <X size={22} />
             </button>
           </div>
-          {!ready ? (
+          {!cartReady ? (
             <p className="bag-preview-empty" role="status">
               Loading your bag…
             </p>

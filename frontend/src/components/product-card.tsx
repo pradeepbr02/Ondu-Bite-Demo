@@ -19,6 +19,7 @@ export function ProductCard({ product }: { product: Product; index?: number }) {
     <article className="product-card pantry-card">
       <Link
         href={`/products/${product.slug}`}
+        prefetch={false}
         className="product-image-link"
         aria-label={`View ${product.name}`}
       >
@@ -34,7 +35,7 @@ export function ProductCard({ product }: { product: Product; index?: number }) {
           {categoryNames[categorySlugs.indexOf(product.category)] ?? product.category}
         </span>
         <h3>
-          <Link href={`/products/${product.slug}`}>{product.name}</Link>
+          <Link href={`/products/${product.slug}`} prefetch={false}>{product.name}</Link>
         </h3>
         <p className="product-caption">
           {product.kannadaName ? (

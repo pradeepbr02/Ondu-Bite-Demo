@@ -17,7 +17,7 @@ import { useStore } from './store-provider';
 import { AddressForm, AddressText, Loading, statusLabel } from './customer';
 
 export function CheckoutPage() {
-  const { ready, customer, guestCheckout, cart, beginGuestCheckout } = useStore();
+  const { cartReady, customer, guestCheckout, cart, beginGuestCheckout } = useStore();
   return (
     <section className="container section purchase-page">
       <h1 className="sr-only">Checkout</h1>
@@ -26,7 +26,7 @@ export function CheckoutPage() {
         <span>/</span>
         <span>Checkout</span>
       </div>
-      {!ready ? (
+      {!cartReady ? (
         <Loading text="Getting your checkout ready…" />
       ) : customer || guestCheckout ? (
         <CheckoutFlow />

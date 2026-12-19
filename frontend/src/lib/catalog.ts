@@ -1,10 +1,12 @@
 import type { Category, Product } from './types';
 import { collectCatalog } from './catalog-pages';
-export async function loadCatalog(): Promise<{
+export type CatalogSnapshot = {
   products: Product[];
   categories: Category[];
   error: string | null;
-}> {
+};
+
+export async function loadCatalog(): Promise<CatalogSnapshot> {
   const base = process.env.BACKEND_URL ?? 'http://127.0.0.1:4000';
   try {
     const responses = await Promise.all([

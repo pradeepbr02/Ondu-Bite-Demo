@@ -78,7 +78,7 @@ Shipping is **₹59, free from a ₹999 item subtotal**. All checkout orders rem
 
 The active catalog has 4 categories and 10 products: Ready to eat (Upma, Poha, Pongal, Bisibele Bath), Ready to mix (Rava Idli Mix, Gulab Jamun Mix), Coffee (Filter Coffee), and Snacks (Chakli, Nippat, Kodbale). Dry fruits and the former Idli listing are hidden; historical records and reservations remain intact. New variants start with 30 pieces, matching the user-requested stock preference. Product specifications and prices remain preview data. Product and category photos are cloud-backed branded references with credits at /photo-credits. No runtime image files are kept locally. See [asset notes](frontend/docs/ASSETS.md).
 
-## Cloud-only storefront images
+## Storefront images
 
 The 16 current food photographs were downloaded from Wikimedia Commons, converted to WebP in memory, uploaded to bucket `ecom-ondu-bite` in `us-east-1` under `ondu-bite/storefront/`, downloaded and checksum-verified, and registered in MongoDB mediaassets with source, author, license and conversion notes. Their total size is 2,834,574 bytes. Object names contain content hashes. The supplied brand logo is also in S3. Earlier generated hero/category objects are retained for history but are no longer used by the storefront.
 
@@ -88,7 +88,7 @@ Browser → /media/product-<content-hash> or /media/brand
           Private S3 object → streamed response → browser
 ```
 
-S3 is the sole source of the image bytes. The Next.js route streams its response without writing images to disk. Next image optimization is disabled to avoid an on-disk optimizer cache. The local source PNGs were removed after cloud verification. There is no local image fallback.
+Product images and full-size originals are served from S3. The Next.js route streams its response without writing images to disk. Next image optimization is disabled to avoid an on-disk optimizer cache. The homepage uses versioned WebP copies of the hero and site icon in `frontend/public/images/landing-v1/` so they can load directly from the frontend. Use a new versioned path when replacing these copies.
 
 The backend reads `AWS_REGION`, `S3_BUCKET`, `S3_PREFIX` and AWS credentials from its environment or the SDK credential chain. It only signs the registered image names and restricts object keys to the storefront prefix. Temporary read links remain server-side; browser-visible URLs stay under `/media/`. Images support ETag/304 revalidation and a five-minute browser cache. Browser caching is normal client behavior, not server-side file storage. No S3 public-access policy or bucket ACL was changed by this migration.
 

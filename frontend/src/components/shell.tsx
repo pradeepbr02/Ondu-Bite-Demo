@@ -116,7 +116,7 @@ export function Shell({
           <Brand replayOnHover />
           <nav className="desktop-nav" aria-label="Main navigation">
             {categories.map((c) => (
-              <Link key={c.id} href={`/shop?category=${c.slug}`}>
+              <Link key={c.id} href={`/shop?category=${c.slug}`} prefetch={false}>
                 {c.name}
               </Link>
             ))}
@@ -168,7 +168,7 @@ export function Shell({
               Shop all <ArrowUpRight size={18} />
             </Link>
             {categories.map((c) => (
-              <Link key={c.id} onClick={close} href={`/shop?category=${c.slug}`}>
+              <Link key={c.id} onClick={close} href={`/shop?category=${c.slug}`} prefetch={false}>
                 {c.name}
                 <span lang="kn" className="kannada">
                   {c.kannadaName}
@@ -215,18 +215,18 @@ export function Shell({
           <div>
             <h3>Fill your pantry</h3>
             {categories.map((c) => (
-              <Link key={c.id} href={`/shop?category=${c.slug}`}>
+              <Link key={c.id} href={`/shop?category=${c.slug}`} prefetch={false}>
                 {c.name}
               </Link>
             ))}
           </div>
           <div>
             <h3>Here to help</h3>
-            <Link href="/account">Your account</Link>
-            <Link href="/orders">Your orders</Link>
-            <Link href="/faq">Shipping & FAQs</Link>
-            <Link href="/about">Our story</Link>
-            <Link href="/photo-credits">Photo credits</Link>
+            <Link href="/account" prefetch={false}>Your account</Link>
+            <Link href="/orders" prefetch={false}>Your orders</Link>
+            <Link href="/faq" prefetch={false}>Shipping & FAQs</Link>
+            <Link href="/about" prefetch={false}>Our story</Link>
+            <Link href="/photo-credits" prefetch={false}>Photo credits</Link>
           </div>
           <div className="footer-promise">
             <Flower2 size={34} />
